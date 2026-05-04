@@ -1,0 +1,16 @@
+{
+  "name": "musiketch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Capture musical sketches, locked to a click. PWA for capturing musical ideas with auto-tempo detection and a re-record-against-the-click flow.",
+  "homepage": "https://github.com/bradfrost/musiketch",
+  "license": "UNLICENSED",
+  "author": "Brad Frost <brad@bradfrost.com>",
+  "scripts": {
+    "dev": "npx --yes serve@14 -l 8080 .",
+    "start": "npx --yes serve@14 -l 8080 ."
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0c10" />
+  <title>Musiketch — capture musical sketches, locked to a click</title>
+  <meta name="description" content="A PWA for capturing musical sketches that get automatically locked to a tempo grid." />
+
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Musiketch" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Light-flash overlay for click visual mode -->
+  <div id="flash" class="flash" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <button class="iconbtn" id="btn-library" aria-label="Open library">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>
+    </button>
+    <h1 class="wordmark">musiketch</h1>
+    <button class="iconbtn" id="btn-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main id="main" class="stage" aria-live="polite">
+
+    <!-- Live-region for screen reader announcements -->
+    <div class="sr-only" id="announcer" aria-live="assertive"></div>
+
+    <!-- IDLE -->
+    <section class="screen screen--idle" data-screen="idle">
+      <p class="kicker">tap to capture a sketch</p>
+      <button class="record-btn" id="btn-record" aria-label="Start recording Take 1">
+        <span class="record-dot" aria-hidden="true"></span>
+      </button>
+      <p class="hint">Take 1 is free-time. We'll find the tempo after you stop.</p>
+    </section>
+
+    <!-- RECORDING (take 1 or take 2) -->
+    <section class="screen screen--recording" data-screen="recording" hidden>
+      <div class="rec-state">
+        <span class="rec-pulse" aria-hidden="true"></span>
+        <span id="rec-label">Recording Take 1</span>
+      </div>
+      <div class="timer" id="timer">0:00</div>
+      <canvas class="meter" id="meter" width="600" height="80" aria-label="Audio level meter"></canvas>
+      <button class="stop-btn" id="btn-stop" aria-label="Stop recording">
+        <span class="stop-square" aria-hidden="true"></span>
+        <span>stop</span>
+      </button>
+      <p class="hint" id="rec-hint">Hard cap: 10 minutes</p>
+    </section>
+
+    <!-- ANALYZING -->
+    <section class="screen screen--analyzing" data-screen="analyzing" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="kicker">listening for tempo…</p>
+    </section>
+
+    <!-- TEMPO RESULT -->
+    <section class="screen screen--tempo" data-screen="tempo" hidden>
+      <p class="kicker">detected tempo</p>
+      <div class="bpm-display">
+        <button class="bpm-step" id="bpm-down" aria-label="Decrease BPM">−</button>
+        <div class="bpm-readout">
+          <span class="bpm-num" id="bpm-num">--</span>
+          <span class="bpm-unit">bpm</span>
+        </div>
+        <button class="bpm-step" id="bpm-up" aria-label="Increase BPM">+</button>
+      </div>
+      <p class="confidence" id="bpm-confidence"></p>
+
+      <div class="bpm-candidates" id="bpm-candidates" hidden>
+        <p class="kicker">not sure — pick one</p>
+        <div class="chip-row" id="bpm-chips"></div>
+      </div>
+
+      <details class="tap-tempo">
+        <summary>tap tempo instead</summary>
+        <button class="ghost-btn" id="btn-tap">tap on the beat</button>
+        <span id="tap-readout" class="tap-readout">--</span>
+      </details>
+
+      <div class="row">
+        <button class="ghost-btn" id="btn-redetect">re-detect</button>
+        <button class="primary-btn" id="btn-use-bpm">use this tempo →</button>
+      </div>
+    </section>
+
+    <!-- CLICK MODE -->
+    <section class="screen screen--clickmode" data-screen="clickmode" hidden>
+      <p class="kicker">how should we click?</p>
+      <div class="click-modes" role="radiogroup" aria-label="Click delivery mode">
+        <label class="click-mode">
+          <input type="radio" name="clickmode" value="audio" />
+          <span class="click-mode-icon">🔊</span>
+          <span class="click-mode-label">Audio</span>
+          <span class="click-mode-desc">Wood-block click</span>
+        </label>
+        <label class="click-mode">
+          <input type="radio" name="clickmode" value="light" />
+          <span class="click-mode-icon">💡</span>
+          <span class="click-mode-label">Light</span>
+          <span class="click-mode-desc">Silent flash</span>
+        </label>
+        <label class="click-mode">
+          <input type="radio" name="clickmode" value="both" />
+          <span class="click-mode-icon">🔊+💡</span>
+          <span class="click-mode-label">Both</span>
+          <span class="click-mode-desc">Audio + flash</span>
+        </label>
+        <label class="click-mode">
+          <input type="radio" name="clickmode" value="haptic" />
+          <span class="click-mode-icon">📳</span>
+          <span class="click-mode-label">Haptic</span>
+          <span class="click-mode-desc">Phone buzz</span>
+        </label>
+        <label class="click-mode">
+          <input type="radio" name="clickmode" value="silent" />
+          <span class="click-mode-icon">🔇</span>
+          <span class="click-mode-label">Silent</span>
+          <span class="click-mode-desc">No click</span>
+        </label>
+      </div>
+
+      <div class="warning" id="bleed-warning" hidden>
+        ⚠️ Speaker bleed will be in your recording — consider headphones, or use Light/Haptic.
+      </div>
+      <div class="warning warning--photo" id="photo-warning" hidden>
+        ⚠️ Light flash mode pulses brightly at musical tempo. May trigger photosensitive seizures.
+        <label class="checkrow"><input type="checkbox" id="photo-ack" /> I understand</label>
+      </div>
+
+      <div class="row">
+        <button class="ghost-btn" id="btn-back-tempo">← back</button>
+        <button class="primary-btn" id="btn-start-take2" disabled>start take 2 →</button>
+      </div>
+    </section>
+
+    <!-- COUNT-IN -->
+    <section class="screen screen--countin" data-screen="countin" hidden>
+      <div class="count-num" id="count-num">4</div>
+      <p class="kicker">get ready…</p>
+    </section>
+
+    <!-- SAVE/SHARE -->
+    <section class="screen screen--review" data-screen="review" hidden>
+      <p class="kicker">locked take</p>
+
+      <input class="name-input" id="take-name" type="text" aria-label="Take name" />
+
+      <div class="meta-row">
+        <span class="chip" id="meta-bpm">-- bpm</span>
+        <span class="chip" id="meta-instrument">instrument</span>
+        <span class="chip" id="meta-length">0:00</span>
+      </div>
+
+      <audio id="playback" controls></audio>
+
+      <details class="metadata-toggle">
+        <summary>name style</summary>
+        <div class="row">
+          <button class="ghost-btn" id="btn-name-sensible">sensible</button>
+          <button class="ghost-btn" id="btn-name-fun">fun</button>
+        </div>
+      </details>
+
+      <div class="row">
+        <button class="ghost-btn" id="btn-discard">discard</button>
+        <button class="ghost-btn" id="btn-save">save</button>
+        <button class="primary-btn" id="btn-share">share</button>
+      </div>
+
+      <p class="hint" id="share-hint"></p>
+    </section>
+
+    <!-- LIBRARY -->
+    <section class="screen screen--library" data-screen="library" hidden>
+      <header class="library-header">
+        <h2>library</h2>
+        <button class="ghost-btn" id="btn-close-library">close</button>
+      </header>
+      <div class="library-list" id="library-list"></div>
+      <p class="hint" id="library-empty" hidden>No takes yet. Tap the big button.</p>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="screen screen--settings" data-screen="settings" hidden>
+      <header class="library-header">
+        <h2>settings</h2>
+        <button class="ghost-btn" id="btn-close-settings">close</button>
+      </header>
+      <ul class="settings-list">
+        <li>
+          <label class="checkrow">
+            <input type="checkbox" id="setting-photo-ack" />
+            Photosensitivity warning acknowledged
+          </label>
+        </li>
+        <li>
+          <label class="checkrow">
+            <input type="checkbox" id="setting-fun-naming" />
+            Use fun names by default
+          </label>
+        </li>
+      </ul>
+      <p class="hint">Storage: <span id="storage-info">—</span></p>
+      <p class="hint">v0.1 spike. <a href="SPEC.md">spec</a></p>
+    </section>
+
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
