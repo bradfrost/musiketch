@@ -8,9 +8,13 @@
   "author": "Brad Frost <brad@bradfrost.com>",
   "scripts": {
     "dev": "npx --yes serve@14 -l 8080 .",
-    "start": "npx --yes serve@14 -l 8080 ."
+    "start": "npx --yes serve@14 -l 8080 .",
+    "bfw:ship": "bfw-process verify-phase ship"
   },
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "@brad-frost-web/bfw-process": "0.11.0"
   }
 }
