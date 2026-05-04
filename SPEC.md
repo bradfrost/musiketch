@@ -1,3 +1,21 @@
+---
+amendments:
+  - date: 2026-05-04
+    author: Brad Frost
+    summary: |
+      Retroactive Eddie audit during Quick-mode v0.1 spike.
+      Filed 5 consumer findings as bradfrost/musiketch#1–#5
+      and 5 upstream findings as Brad-Frost-Web/eddie-design-system#709–#713.
+      Dual-filed pairs:
+        musiketch#1, musiketch#4 ↔ eddie-design-system#709  (transport icons)
+        musiketch#2              ↔ eddie-design-system#710  (ed-media-scrubber primitive)
+        musiketch#3              ↔ eddie-design-system#711  (ed-r-chunky-radio recipe)
+        musiketch#4              ↔ eddie-design-system#712  (ed-r-transport-button recipe)
+        musiketch#2              ↔ eddie-design-system#713  (ed-r-audio-player recipe)
+      musiketch#5 is consumer-only (token swap, no upstream blocker).
+      See [open audit findings](https://github.com/bradfrost/musiketch/issues?q=is%3Aissue+label%3Abfw%2Feddie).
+---
+
 # Musiketch — Software Specification
 
 **Status:** Draft v0.1

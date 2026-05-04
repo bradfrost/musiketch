@@ -1,0 +1,21 @@
+{
+  "version": "0.4.0",
+  "mode": "quick",
+  "owners": [
+    {
+      "name": "Brad Frost",
+      "email": "brad@bradfrost.com"
+    },
+    {
+      "name": "Ian Frost",
+      "email": "ian@bradfrost.com"
+    }
+  ],
+  "projectType": "app",
+  "projectName": "musiketch",
+  "framework": "none",
+  "eddieIntegration": false,
+  "hardGates": {
+    "shipReadiness": true
+  }
+}
